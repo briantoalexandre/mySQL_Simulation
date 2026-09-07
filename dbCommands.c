@@ -35,15 +35,20 @@ struct DictDB {
 
     char *fileName;
 };
-
+// constantes
 #define NAME_MAX_SIZE_DICTOS 20
 #define PASSWORD_MAX_SIZE_DICTOS 20
 #define NAME_MAX_SIZE_DICTDB 20
 #define PASSWORD_MAX_SIZE_DICDB 20
 
+#define E_InvalideSynthax "Invalid Synthax."
+#define E_1326 "1326 : Incorrect username or password."
+
+// functions
 #define arrlen(x) (sizeof(x)/sizeof(x[0]))
 #define test (printf("test\n"))
 #define IntToStringSizeof(n) (int)((ceil(log10(n))+1)*sizeof(char))
+
 
 char *getHostName() {
     static char hostname[256];
@@ -432,7 +437,7 @@ void newlocaluser(struct DictOS *p, char *input, char **inputArr, int inputArrSi
             }
         }
     }
-    printf("Invalid synthax\n");
+    printf("%s\n", E_InvalideSynthax);
 
 }
 
@@ -455,7 +460,7 @@ void removelocaluser(struct DictOS *p, char *input, char **inputArr, int inputAr
             }
         }
     }
-    printf("Invalid synthax\n");
+    printf("%s\n", E_InvalideSynthax);
 
 }
 
@@ -486,13 +491,42 @@ void runas(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
                             }
                         }
                     }
-                    printf("1326 : Incorrect username or password.\n");
+                    printf("%s\n", E_1326);
                     return;
                 }                 
             }
         }
     }
-    printf("Invalid Synthax\n");
+    printf("%s\n", E_InvalideSynthax);
+}
+
+void winget_install(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
+    
+}
+
+void winget_uninstall(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
+    
+}
+
+void winget_search(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
+    
+}
+
+void winget(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
+    char *arg1 = inputArr[1];
+    if (!strcmp(arg1, "install")) {
+        winget_install(p, input, inputArr, inputArrSize);
+    } 
+    else if (!strcmp(arg1, "uninstall")) {
+        winget_uninstall(p, input, inputArr, inputArrSize);
+    } 
+    else if (!strcmp(arg1, "search")) {
+        winget_search(p, input, inputArr, inputArrSize);
+    }
+    else {
+        printf("%s\n", E_InvalideSynthax);
+    }
+
 }
 
 void procedureNoUser(struct DictOS *p) {
@@ -517,8 +551,6 @@ void procedureNoUser(struct DictOS *p) {
     }
 }
 
-
-
 void procedureConnectAsLastUser(struct DictOS *p) {
     char *name = getLastUser(p);
     if (name && userInOS(p, name)) {
@@ -528,7 +560,7 @@ void procedureConnectAsLastUser(struct DictOS *p) {
             changeCurrentUser(p, name);
             return;
         } else {
-            printf("1326 : Incorrect username or password.\n");
+            printf("%s\n", E_1326);
         }
     }
     
@@ -615,8 +647,6 @@ void init_DictDB(struct DictDB *p) {
         }
     }
 }
-
-
 
 int main() {
     
