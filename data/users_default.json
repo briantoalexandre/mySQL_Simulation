@@ -1,16 +1,10 @@
 {
-	"users":	[
-        {
+	"users":	[{
 			"name":	"blank",
 			"password":	"blank"
-		}
-    ],
-	"last" : "",
-	"commands":	[
-        "New-LocalUser -Name \"NAME\" -Password \"PASSWORD\" \\\\ Create user with password", 
-		"Remove-LocalUser -Name \"NAME\" \\\\ remove user",
-		"Get-LocalUser \\\\ Lists all local user",
-		"runas /user:\"NAME\" powershell \\\\ switch to another user",
-		"whoami \\\\ print the current user" 
-    ]
+		}],
+	"last":	"blank",
+	"packages": [{"name" : "MySQL", "id" : "Oracle.MySQL", "version" : "8.4.9", "installed" : false}],
+	"commands":	["New-LocalUser -Name \"NAME\" -Password \"PASSWORD\" \\\\ Create user with password", "Remove-LocalUser -Name \"NAME\" \\\\ remove user", "Get-LocalUser \\\\ Lists all local user", "runas /user:\"NAME\" powershell \\\\ switch to another user", "whoami \\\\ print the current user",
+	 "winget install --id Oracle.MySQL --source winget \\\\ Install MySQL"]
 }
