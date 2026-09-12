@@ -626,7 +626,7 @@ void winget_install(struct DictOS *p, char *input, char **inputArr, int inputArr
 }
 
 void winget_uninstall(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
-    printf("Not Implemented")
+    printf("Not Implemented");
 }
 
 void winget_search(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
