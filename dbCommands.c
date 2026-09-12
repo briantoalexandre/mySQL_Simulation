@@ -18,6 +18,7 @@
 struct DictOS {
     cJSON *data;
     cJSON *users;
+    cJSON *packages;
     cJSON *commands;
 
     char *fileName;
@@ -43,6 +44,7 @@ struct DictDB {
 
 #define E_InvalideSynthax "Invalid Synthax."
 #define E_1326 "1326 : Incorrect username or password."
+#define E_NotAdmin "error : Not admin."
 
 // functions
 #define arrlen(x) (sizeof(x)/sizeof(x[0]))
@@ -112,7 +114,7 @@ char *hash(const char *str) {
     int size = strlen(str);
 
     int power = 6761;
-    int modulo = 1e9+9;
+    int modulo = (long long)(1e9+9);
     long long hash_value = 0;
     long long p_power = 1;
     for (int i = 0; i < size; i++) {
@@ -122,11 +124,8 @@ char *hash(const char *str) {
 
     int hash_string_size = IntToStringSizeof(hash_value);
     char *hash_string = malloc(sizeof(char) * hash_string_size);
-    sprintf(hash_string, "%d", hash_value);
-    return hash_string;
-
-    return hash_string;
-    
+    sprintf(hash_string, "%lld", hash_value);
+    return hash_string;    
 }
 
 void noNewline(char *str) {
@@ -252,7 +251,7 @@ int count_occ(char *str, char *occ) {
     return 0;
 }
 
-char **split(char *str, char* sep, int *size) {
+char **split(char *str, char *sep, int *size) {
     char *copy = malloc(strlen(str)+1);
     strcpy(copy, str);
     *size = 0;
@@ -290,12 +289,27 @@ char **split(char *str, char* sep, int *size) {
     return NULL;
 }
 
-int arrlen2(char **arr) {
-    int i;
-    for (i = 0; arr[i] != NULL; i++) {
+char *repeat(char *str, int count) {
+    char *copy = str;
+    for (int i = 0; i < count; i++) {
+        strcat(copy, str);
     }
-    return i;
+    return copy;
     
+}
+
+char *makeTable(char **values, int *maxvalues) {
+    int valuesArrSize = arrlen(values);
+    int maxvaluesArrSize = arrlen(maxvalues);
+    char *str = "";
+    if (valuesArrSize == maxvaluesArrSize) {
+        for (int i = 0; i < valuesArrSize; i++) {
+            strcat(str, values[i]);
+            strcat(str, repeat(" ", maxvalues[i]-strlen(values[i])));
+        }
+        return str;        
+    }
+    return NULL;
 }
 
 /* ========================
@@ -308,6 +322,7 @@ void init_DictOS(struct DictOS *p) {
     if (datafile) {
         p->data = datafile;
         p->users = cJSON_GetObjectItem(p->data, "users");
+        p->packages = cJSON_GetObjectItem(p->data, "packages");
         p->commands = cJSON_GetObjectItem(p->data, "commands");
 
         p->currentUser = NULL;
@@ -316,7 +331,7 @@ void init_DictOS(struct DictOS *p) {
     }
 }
 
-void save_usersOS(struct DictOS *p) {
+void saveOS(struct DictOS *p) {
     char *file_str = cJSON_Print(p->data);
     
 
@@ -369,8 +384,6 @@ bool atLeastXUserInOS(struct DictOS *p, int x) {
     return (cJSON_GetArraySize(p->users) ?: x-1) >= x;
 }
 
-
-
 void addUserOS(struct DictOS *p, char *name, char *password) {
     
     cJSON *user = cJSON_CreateObject();
@@ -379,7 +392,7 @@ void addUserOS(struct DictOS *p, char *name, char *password) {
 
     cJSON_AddItemToArray(p->users, user);
 
-    save_usersOS(p);
+    saveOS(p);
     printf("user %s added\n", name);
 }
 
@@ -397,7 +410,7 @@ void removeUserOS(struct DictOS *p, char *name) {
         }
     }
 
-    save_usersOS(p);
+    saveOS(p);
     printf("user %s removed\n", name);
 }
 
@@ -405,9 +418,85 @@ void changeCurrentUser(struct DictOS *p, char *name) {
     cJSON *old = cJSON_GetObjectItem(p->data, "last");
         if (strcmp(old->valuestring, name)) {
             cJSON_SetValuestring(old, name);
-            save_usersOS(p);
+            saveOS(p);
         }
     p->currentUser = name;
+}
+
+void changeElevationTo(struct DictOS *p, int value) {
+    if (p->privilege == 0 || p->privilege == 1) {
+        p->privilege = value;
+    }
+}
+
+cJSON *getPackageById(struct DictOS *p, char *id) {
+    cJSON *item = NULL;
+    cJSON *package;
+    char *itemId; 
+    cJSON_ArrayForEach(item, p->packages) {
+        package = cJSON_GetObjectItem(item, "id");
+        if (cJSON_IsString(package)) {
+            itemId = package->valuestring;
+            all_tolower(itemId);
+            if (!strcmp(id, itemId)) {
+                return item;
+            }
+        }
+    }
+    return NULL;
+}
+
+cJSON *getPackageByName(struct DictOS *p, char *name) {
+    cJSON *item = NULL;
+    cJSON *package;
+    char *itemName; 
+    cJSON_ArrayForEach(item, p->packages) {
+        package = cJSON_GetObjectItem(item, "name");
+        if (cJSON_IsString(package)) {
+            itemName = package->valuestring;
+            all_tolower(itemName);
+            if (!strcmp(name, itemName)) {
+                return item;
+            }
+        }
+    }
+    return NULL;
+}
+
+void installPackage(struct DictOS *p, cJSON *package) {
+    cJSON *old = cJSON_GetObjectItem(package, "installed");
+    bool boolVal;
+    if (cJSON_IsBool(old)) {
+        char *packageName = cJSON_GetObjectItem(package, "name")->valuestring;
+        if (cJSON_IsFalse(old)) {
+            if (p->privilege == 1) {
+                cJSON_SetBoolValue(old, true);
+                saveOS(p);
+                printf("package %s has been installed.\n", packageName);
+            } else {printf("%s\n", E_NotAdmin);}
+
+        } else {
+            printf("package %s is already installed.\n", packageName);
+        }
+    }
+}
+
+void unstallPack(struct DictOS *p, cJSON *package) {
+    cJSON *old = cJSON_GetObjectItem(package, "installed");
+    bool boolVal;
+    if (cJSON_IsBool(old)) {
+        char *packageName = cJSON_GetObjectItem(package, "name")->valuestring;
+        if (cJSON_IsTrue(old)) {
+            if (p->privilege == 1) {
+                cJSON_SetBoolValue(old, false);
+                saveOS(p);
+                printf("package %s has been removed.\n", packageName);
+            } else {printf("%s\n", E_NotAdmin);}
+
+        } else {
+            printf("package %s does't exist.\n", packageName);
+        }
+    }
 }
 
 void getlocaluser(struct DictOS *p) {
@@ -500,33 +589,106 @@ void runas(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
     printf("%s\n", E_InvalideSynthax);
 }
 
+void start(struct DictOS *p, char **inputArr, int inputArrSize) {
+    if (inputArrSize == 4) {
+        char *app = inputArr[1];
+        if (!strcmp(app, "powershell") || !strcmp(app, "powershell.exe")) {
+            char *parameter = inputArr[2];
+            char *parameterVal = inputArr[3];
+            if (!strcmp(parameter, "-verb") && !strcmp(parameterVal, "runas")) {
+                changeElevationTo(p, 1);
+            }
+        }
+    }
+}
+
 void winget_install(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
-    
+    if (inputArrSize == 6) {
+        char *arg1 = inputArr[2];
+        char *arg2 = inputArr[4];
+        cJSON *package = NULL;
+        if (!strcmp(arg1, "--id") && !strcmp(arg2, "--source")) {
+            package = getPackageById(p, arg1);
+            
+        } else if (!strcmp(arg1, "--source") && !strcmp(arg2, "--id")) {
+            package = getPackageById(p, arg2);
+            
+        } else {
+            printf("%s\n", E_InvalideSynthax);
+            return;
+        }
+
+        if (package != NULL) {
+
+        } else {printf("%s\n", "package not found");}
+        
+    }
 }
 
 void winget_uninstall(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
-    
+    printf("Not Implemented")
 }
 
 void winget_search(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
-    
+    if (inputArrSize == 3) {
+        int arrSize;
+        char **searchArgArr = split(input, "\"", &arrSize);
+        if (arrSize == 2) {
+            char *searchArg = searchArgArr[1];
+            int once = 1;
+            char *nameVal = "Name";
+            char *idVal = "ID";
+            char *versionVal = "Version";
+           
+            int maxValues[3] = {41, 41, 15};
+            cJSON *item = NULL;
+            cJSON *package;
+            char *itemName;
+
+            cJSON_ArrayForEach(item, p->packages) {
+                
+                all_tolower(itemName);
+                if (count_occ(itemName, searchArg) > 1) {
+                    
+                    if (once == 1) {
+                        once--;
+                        char *values[3] = {nameVal, idVal, versionVal};
+                        char **headers;
+                        printf("%s\n", makeTable(values, maxValues));
+                        printf("%s\n", repeat("-", 97));
+                    }
+
+                    nameVal = cJSON_GetObjectItem(item, "name")->valuestring;
+                    idVal = cJSON_GetObjectItem(item, "id")->valuestring;
+                    versionVal = cJSON_GetObjectItem(item, "version")->string;
+                    char *values[3] = {nameVal, idVal, versionVal};
+
+                    printf("%s\n", makeTable(values, maxValues));
+                    
+                    
+                }
+            }
+        }
+    } 
 }
 
 void winget(struct DictOS *p, char *input, char **inputArr, int inputArrSize) {
-    char *arg1 = inputArr[1];
-    if (!strcmp(arg1, "install")) {
-        winget_install(p, input, inputArr, inputArrSize);
-    } 
-    else if (!strcmp(arg1, "uninstall")) {
-        winget_uninstall(p, input, inputArr, inputArrSize);
-    } 
-    else if (!strcmp(arg1, "search")) {
-        winget_search(p, input, inputArr, inputArrSize);
+    
+    if (inputArrSize > 2) {
+        char *arg1 = inputArr[1];
+        if (!strcmp(arg1, "install")) {
+            winget_install(p, input, inputArr, inputArrSize);
+        } 
+        else if (!strcmp(arg1, "uninstall")) {
+            winget_uninstall(p, input, inputArr, inputArrSize);
+        } 
+        else if (!strcmp(arg1, "search")) {
+            winget_search(p, input, inputArr, inputArrSize);
+        }
+        else {
+            printf("%s\n", E_InvalideSynthax);
+        }
     }
-    else {
-        printf("%s\n", E_InvalideSynthax);
-    }
-
 }
 
 void procedureNoUser(struct DictOS *p) {
@@ -598,6 +760,12 @@ void userPromptOS(struct DictOS *p) {
                 whoami(p);
             }
             else if (!strcmp(userInputPARSED[0], "runas")) {
+                runas(p, userInput, userInputPARSED, arrsize);
+            }
+            else if (!strcmp(userInputPARSED[0], "start")) {
+                runas(p, userInput, userInputPARSED, arrsize);
+}
+            else if (!strcmp(userInputPARSED[0], "winget")) {
                 runas(p, userInput, userInputPARSED, arrsize);
 
             } else {
